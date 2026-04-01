@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Void Screen</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='black'/></svg>">
+</head>
+<body>
+
+  <!-- ─── canvas layer (matrix, starfield) ─── -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- ─── fire canvas (particle system, standalone) ─── -->
+  <canvas id="fire-canvas" class="mode-layer hidden"></canvas>
+
+  <!-- ─── terminal layer ─── -->
+  <!-- entry point: when data-interactive="true", switch from scroll mode to
+       typed input mode. that branch is not built yet - check this attr first
+       when adding interactive support. -->
+  <div id="terminal-container" class="mode-layer hidden" data-interactive="false">
+    <div id="terminal-output"></div>
+  </div>
+
+  <!-- ─── dvd layer ─── -->
+  <div id="dvd-container" class="mode-layer hidden">
+    <div id="dvd-logo">
+      <img src="dvdlogo.svg" id="dvd-img" alt="DVD">
+    </div>
+  </div>
+
+  <!-- ─── key light layer ─── -->
+  <div id="keylight-container" class="mode-layer hidden"></div>
+
+  <!-- ─── stoke button (fire mode only, shows with ui) ─── -->
+  <button id="stoke-btn" title="Stoke the fire">
+    <!-- inline bellows svg -->
+    <svg viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <!-- bellows body - two oval halves with accordion folds -->
+      <ellipse cx="10" cy="14" rx="8" ry="10" stroke="currentColor" stroke-width="1.4"/>
+      <!-- fold lines -->
+      <line x1="4" y1="8"  x2="16" y2="8"  stroke="currentColor" stroke-width="0.9" stroke-dasharray="1.5 1.5" opacity="0.6"/>
+      <line x1="3" y1="11" x2="17" y2="11" stroke="currentColor" stroke-width="0.9" stroke-dasharray="1.5 1.5" opacity="0.6"/>
+      <line x1="3" y1="17" x2="17" y2="17" stroke="currentColor" stroke-width="0.9" stroke-dasharray="1.5 1.5" opacity="0.6"/>
+      <line x1="4" y1="20" x2="16" y2="20" stroke="currentColor" stroke-width="0.9" stroke-dasharray="1.5 1.5" opacity="0.6"/>
+      <!-- handle -->
+      <line x1="2" y1="14" x2="10" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+      <!-- nozzle -->
+      <path d="M18 12 L24 14 L18 16 Z" fill="currentColor" opacity="0.8"/>
+      <line x1="18" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+    </svg>
+    <span>stoke</span>
+  </button>
+
+  <!-- ─── ui panel ─── -->
+  <div id="ui-panel" class="visible">
+    <div id="panel-inner">
+
+      <!-- ─── wordmark + fullscreen ─── -->
+      <div id="wordmark-row">
+        <div id="wordmark">
+          <span class="wm-void">VOID</span><span class="wm-screen">SCREEN</span>
+        </div>
+        <button id="fullscreen-btn" title="Toggle fullscreen">
+          <!-- enter fullscreen icon - two arrows pointing outward -->
+          <svg id="fs-icon-enter" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 5V1H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 1H13V5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13 9V13H9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 13H1V9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <!-- exit fullscreen icon - arrows pointing inward -->
+          <svg id="fs-icon-exit" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none">
+            <path d="M5 1V5H1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 5V1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 5H13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 9V13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 9H1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 9V13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- ─── mode selector ─── -->
+      <div id="mode-row" role="group" aria-label="Screen mode">
+
+        <button class="mode-btn active" data-mode="solid" title="Solid color">
+          <svg viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="2" fill="currentColor"/></svg>
+          <span>Solid</span>
+        </button>
+
+        <button class="mode-btn" data-mode="keylight" title="Key light">
+          <svg viewBox="0 0 20 20">
+            <circle cx="10" cy="10" r="4" fill="currentColor"/>
+            <line x1="10" y1="2"    x2="10" y2="4.5"  stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="10" y1="15.5" x2="10" y2="18"   stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="2"  y1="10"   x2="4.5" y2="10"  stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="15.5" y1="10" x2="18" y2="10"   stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="4.1"  y1="4.1"  x2="5.9"  y2="5.9"  stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="14.1" y1="14.1" x2="15.9" y2="15.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="15.9" y1="4.1"  x2="14.1" y2="5.9"  stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="5.9"  y1="14.1" x2="4.1"  y2="15.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Key Light</span>
+        </button>
+
+        <button class="mode-btn" data-mode="matrix" title="Matrix rain">
+          <svg viewBox="0 0 20 20">
+            <text x="1"  y="10" font-family="monospace" font-size="8" fill="currentColor">01</text>
+            <text x="1"  y="18" font-family="monospace" font-size="8" fill="currentColor">10</text>
+            <text x="11" y="14" font-family="monospace" font-size="8" fill="currentColor">01</text>
+          </svg>
+          <span>Matrix</span>
+        </button>
+
+        <button class="mode-btn" data-mode="starfield" title="Starfield">
+          <svg viewBox="0 0 20 20">
+            <circle cx="4"  cy="4"  r="1"   fill="currentColor"/>
+            <circle cx="10" cy="7"  r="1.5" fill="currentColor"/>
+            <circle cx="16" cy="3"  r="1"   fill="currentColor"/>
+            <circle cx="7"  cy="15" r="1"   fill="currentColor"/>
+            <circle cx="15" cy="14" r="1"   fill="currentColor"/>
+            <circle cx="13" cy="10" r="0.7" fill="currentColor"/>
+          </svg>
+          <span>Stars</span>
+        </button>
+
+        <!-- dvd button uses the real logo svg scaled down -->
+        <button class="mode-btn" data-mode="dvd" title="DVD bounce">
+          <img src="dvdlogo.svg" class="mode-btn-dvd-icon" alt="DVD">
+          <span>DVD</span>
+        </button>
+
+        <button class="mode-btn" data-mode="fire" title="Fireplace">
+          <svg viewBox="0 0 20 20">
+            <path d="M10 2 C8 5 5.5 7.5 6 12 C6.5 15 9 17.5 10 18 C11 17.5 13.5 15 14 12 C14.5 7.5 12 5 10 2Z" fill="currentColor"/>
+            <path d="M10 8 C9 10 8.5 12 9.5 14 C10 15.5 10 15.5 10.5 14 C11.5 12 11 10 10 8Z" fill="currentColor" opacity="0.5"/>
+          </svg>
+          <span>Fire</span>
+        </button>
+
+        <button class="mode-btn" data-mode="terminal" title="Hacker terminal">
+          <svg viewBox="0 0 20 20">
+            <polyline points="3,7 8,10 3,13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="10" y1="14" x2="17" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Terminal</span>
+        </button>
+
+      </div>
+
+      <!-- ─── solid color controls ─── -->
+      <div id="color-controls" class="control-group">
+        <div id="swatch-row">
+          <button class="swatch active" data-color="#000000" style="background:#000000" title="Black"   aria-label="Black"></button>
+          <button class="swatch"        data-color="#ffffff" style="background:#ffffff" title="White"   aria-label="White"></button>
+          <button class="swatch"        data-color="#ff0000" style="background:#ff0000" title="Red"     aria-label="Red"></button>
+          <button class="swatch"        data-color="#00ff00" style="background:#00ff00" title="Green"   aria-label="Green"></button>
+          <button class="swatch"        data-color="#0000ff" style="background:#0000ff" title="Blue"    aria-label="Blue"></button>
+          <button class="swatch"        data-color="#ffff00" style="background:#ffff00" title="Yellow"  aria-label="Yellow"></button>
+          <button class="swatch"        data-color="#ff6600" style="background:#ff6600" title="Orange"  aria-label="Orange"></button>
+          <button class="swatch"        data-color="#ff00ff" style="background:#ff00ff" title="Magenta" aria-label="Magenta"></button>
+          <button class="swatch"        data-color="#00ffff" style="background:#00ffff" title="Cyan"    aria-label="Cyan"></button>
+          <button class="swatch custom-swatch" id="custom-swatch" title="Custom color" aria-label="Custom color">
+            <input type="color" id="color-picker" value="#000000" tabindex="-1" aria-hidden="true">
+            <svg viewBox="0 0 20 20" class="picker-icon">
+              <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M10 3 A7 7 0 0 1 17 10" stroke="#f00" stroke-width="2" fill="none"/>
+              <path d="M17 10 A7 7 0 0 1 10 17" stroke="#0f0" stroke-width="2" fill="none"/>
+              <path d="M10 17 A7 7 0 0 1 3 10" stroke="#00f" stroke-width="2" fill="none"/>
+              <path d="M3 10 A7 7 0 0 1 10 3" stroke="#ff0" stroke-width="2" fill="none"/>
+            </svg>
+          </button>
+        </div>
+        <div id="brightness-row">
+          <label for="brightness-slider" class="ctrl-label">Brightness</label>
+          <div id="brightness-track">
+            <input type="range" id="brightness-slider" min="0" max="100" value="100" aria-label="Brightness">
+          </div>
+          <span id="brightness-val">100%</span>
+        </div>
+      </div>
+
+      <!-- ─── key light controls ─── -->
+      <div id="keylight-controls" class="control-group hidden">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Temp</label>
+          <div class="ctrl-slider-wrap">
+            <input type="range" id="keylight-temp" min="1000" max="12000" value="5600" aria-label="Color temperature">
+          </div>
+          <span class="ctrl-readout" id="keylight-temp-val">5600K</span>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Brightness</label>
+          <div class="ctrl-slider-wrap">
+            <input type="range" id="keylight-brightness" min="0" max="100" value="100" aria-label="Key light brightness">
+          </div>
+          <span class="ctrl-readout" id="keylight-brightness-val">100%</span>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Preset</label>
+          <div id="keylight-presets">
+            <button class="kl-preset" data-temp="2700">Candle</button>
+            <button class="kl-preset" data-temp="3200">Tungsten</button>
+            <button class="kl-preset" data-temp="4000">Warm White</button>
+            <button class="kl-preset active" data-temp="5600">Daylight</button>
+            <button class="kl-preset" data-temp="6500">Cool White</button>
+            <button class="kl-preset" data-temp="9000">Shade</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── matrix controls ─── -->
+      <div id="matrix-controls" class="control-group hidden">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Speed</label>
+          <div class="ctrl-slider-wrap">
+            <input type="range" id="matrix-speed" min="1" max="10" value="5" aria-label="Matrix speed">
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Color</label>
+          <div id="matrix-swatch-row">
+            <button class="m-swatch active" data-color="#00ff41" style="--c:#00ff41" title="Classic green"></button>
+            <button class="m-swatch" data-color="#00cfff" style="--c:#00cfff" title="Cyan"></button>
+            <button class="m-swatch" data-color="#ff3c3c" style="--c:#ff3c3c" title="Red"></button>
+            <button class="m-swatch" data-color="#b36bff" style="--c:#b36bff" title="Purple"></button>
+            <button class="m-swatch" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── starfield controls ─── -->
+      <div id="starfield-controls" class="control-group hidden">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Speed</label>
+          <div class="ctrl-slider-wrap">
+            <input type="range" id="star-speed" min="1" max="10" value="4" aria-label="Warp speed">
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Density</label>
+          <div class="ctrl-slider-wrap">
+            <input type="range" id="star-density" min="1" max="10" value="5" aria-label="Star density">
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Extras</label>
+          <div id="star-extras">
+            <label class="check-label"><input type="checkbox" id="star-galaxies"> Galaxies</label>
+            <label class="check-label"><input type="checkbox" id="star-planets">  Planets</label>
+            <label class="check-label"><input type="checkbox" id="star-ufo">      UFOs</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── dvd controls ─── -->
+      <div id="dvd-controls" class="control-group hidden">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Size</label>
+          <div id="dvd-size-btns">
+            <button class="kl-preset" data-dvd-size="120">Small</button>
+            <button class="kl-preset active" data-dvd-size="220">Medium</button>
+            <button class="kl-preset" data-dvd-size="340">Large</button>
+            <button class="kl-preset" data-dvd-size="480">Huge</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── terminal controls ─── -->
+      <div id="terminal-controls" class="control-group hidden">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Color</label>
+          <div id="terminal-swatch-row">
+            <button class="m-swatch active" data-color="#00ff41" style="--c:#00ff41" title="Classic green"></button>
+            <button class="m-swatch" data-color="#00cfff" style="--c:#00cfff" title="Cyan"></button>
+            <button class="m-swatch" data-color="#ff9900" style="--c:#ff9900" title="Amber"></button>
+            <button class="m-swatch" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Speed</label>
+          <div class="ctrl-slider-wrap">
+            <input type="range" id="terminal-speed" min="1" max="10" value="5" aria-label="Scroll speed">
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── first-load hints ─── -->
+  <div id="hide-hint">move mouse to show controls</div>
+  <div id="fs-hint">double click to go fullscreen</div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
